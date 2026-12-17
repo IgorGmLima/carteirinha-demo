@@ -1,16 +1,26 @@
 {
   "expo": {
-    "name": "Carteirinha Demo",
+    "name": "Carteira Estudantil",
     "slug": "carteirinha-demo",
     "version": "1.0.0",
     "orientation": "portrait",
     "userInterfaceStyle": "light",
     "android": {
       "package": "com.exemplo.carteirinhademo",
-      "permissions": []
+      "permissions": [],
+      "adaptiveIcon": {
+        "foregroundImage": "./assets/adaptive-icon-foreground.png",
+        "backgroundImage": "./assets/adaptive-icon-background.png"
+      }
     },
     "plugins": [
-      ["expo-image-picker", { "photosPermission": "Permite escolher a foto e o logotipo da carteirinha demonstrativa." }]
-    ]
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "Permite escolher a foto e o logotipo da carteirinha demonstrativa."
+        }
+      ]
+    ],
+    "icon": "./assets/icon.png"
   }
 }
