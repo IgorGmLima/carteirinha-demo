@@ -1,0 +1,16 @@
+{
+  "expo": {
+    "name": "Carteirinha Demo",
+    "slug": "carteirinha-demo",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "userInterfaceStyle": "light",
+    "android": {
+      "package": "com.exemplo.carteirinhademo",
+      "permissions": []
+    },
+    "plugins": [
+      ["expo-image-picker", { "photosPermission": "Permite escolher a foto e o logotipo da carteirinha demonstrativa." }]
+    ]
+  }
+}
