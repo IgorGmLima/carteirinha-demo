@@ -17,7 +17,7 @@ export default function HomeScreen({ data, onOpen }: { data: CardData; onOpen: (
         <Text style={s.btnText}>Abrir carteira estudantil</Text>
       </Pressable>
       <Text style={s.hint}>Para mudar dados, imagens e cores, use a aba Configurações.</Text>
-      <Text style={s.version}>Versão 1.4 · tela cheia</Text>
+      <Text style={s.version}>Versão 1.5 · tela cheia</Text>
     </ScrollView>
   );
 }

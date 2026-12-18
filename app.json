@@ -2,7 +2,7 @@
   "expo": {
     "name": "Carteira Estudantil",
     "slug": "carteirinha-demo",
-    "version": "1.4.0",
+    "version": "1.5.0",
     "orientation": "default",
     "userInterfaceStyle": "light",
     "android": {

@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { ActivityIndicator, BackHandler, Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import { StatusBar } from 'expo-status-bar';
 import * as ScreenOrientation from 'expo-screen-orientation';
+import * as NavigationBar from 'expo-navigation-bar';
 import { SafeAreaProvider, SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import HomeScreen from './src/screens/HomeScreen';
@@ -27,15 +28,15 @@ function Viewer({ data, page, onBack }: { data: CardData; page: string; onBack: 
 
   if (!rotate) {
     return (
-      <View style={{ flex: 1, backgroundColor: page, paddingTop: insets.top, paddingBottom: insets.bottom, paddingLeft: insets.left, paddingRight: insets.right }}>
-        <CardScreen data={data} onBack={onBack} />
+      <View style={{ flex: 1, backgroundColor: page }}>
+        <CardScreen data={data} onBack={onBack} inset={insets} />
       </View>
     );
   }
   return (
     <View style={{ flex: 1, backgroundColor: page }}>
-      <View style={{ position: 'absolute', width: H, height: W, left: (W - H) / 2, top: (H - W) / 2, transform: [{ rotate: '90deg' }], backgroundColor: page, paddingRight: insets.top, paddingLeft: insets.bottom }}>
-        <CardScreen data={data} onBack={onBack} />
+      <View style={{ position: 'absolute', width: H, height: W, left: (W - H) / 2, top: (H - W) / 2, transform: [{ rotate: '90deg' }], backgroundColor: page }}>
+        <CardScreen data={data} onBack={onBack} inset={{ top: 0, bottom: 0, left: insets.bottom, right: insets.top }} />
       </View>
     </View>
   );
@@ -61,6 +62,11 @@ export default function App() {
     })();
   }, [viewer]);
 
+  // Na tela cheia, esconde a barra de navegação do Android (a de status é escondida no StatusBar).
+  useEffect(() => {
+    NavigationBar.setVisibilityAsync(viewer ? 'hidden' : 'visible').catch(() => {});
+  }, [viewer]);
+
   // Botão voltar do Android fecha a tela cheia.
   useEffect(() => {
     const sub = BackHandler.addEventListener('hardwareBackPress', () => {
@@ -79,7 +85,7 @@ export default function App() {
   if (viewer) {
     return (
       <SafeAreaProvider>
-        <StatusBar style={isLight(page) ? 'dark' : 'light'} />
+        <StatusBar hidden style={isLight(page) ? 'dark' : 'light'} />
         <Viewer data={card} page={page} onBack={() => setViewer(false)} />
       </SafeAreaProvider>
     );
@@ -98,7 +104,7 @@ export default function App() {
   return (
     <SafeAreaProvider>
       <SafeAreaView style={s.root} edges={['top', 'bottom', 'left', 'right']}>
-        <StatusBar style="dark" />
+        <StatusBar style="dark" hidden={false} />
         <View style={{ flex: 1 }}>
           {tab === 'card' ? <HomeScreen data={card} onOpen={() => setViewer(true)} /> : <SettingsScreen saved={card} onSave={onSave} />}
         </View>
