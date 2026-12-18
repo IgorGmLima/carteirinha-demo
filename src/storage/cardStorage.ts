@@ -1,6 +1,8 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 
 export type CardData = {
+  institutionLine: string; // texto abaixo do logo (ex.: Centro Universitário ...)
+  cardTitle: string; // título da carteirinha
   name: string;
   course: string;
   campus: string;
@@ -10,6 +12,10 @@ export type CardData = {
   issuedAt: string;
   photoUri: string | null; // data URI
   logoUri: string | null; // data URI (PNG); null = logotipo padrão
+  regLabel: 'Matrícula' | 'RU'; // rótulo do número do aluno
+  autoDate: boolean; // data e hora atuais do celular
+  showQr: boolean; // mostrar o quadro do QR Code
+  qrUri: string | null; // imagem do QR Code (JPG/PNG) escolhida pelo usuário
   showPhoto: boolean; // mostrar a foto do aluno
   showBanner: boolean; // faixa inferior
   bannerText: string; // texto da faixa (editável)
@@ -23,6 +29,8 @@ export type CardData = {
 };
 
 export const DEFAULT_CARD: CardData = {
+  institutionLine: 'Centro Universitário Ficticius',
+  cardTitle: 'Carteira de Identidade Estudantil',
   name: 'Maria Exemplo da Silva',
   course: 'Bacharelado em Sistemas (fictício)',
   campus: 'Campus Demonstração',
@@ -32,6 +40,10 @@ export const DEFAULT_CARD: CardData = {
   issuedAt: new Date().toLocaleDateString('pt-BR'),
   photoUri: null,
   logoUri: null,
+  regLabel: 'Matrícula',
+  autoDate: true,
+  showQr: false,
+  qrUri: null,
   showPhoto: true,
   showBanner: true,
   bannerText: 'DEMONSTRATIVO — SEM VALIDADE OFICIAL',

@@ -12,7 +12,7 @@ const MAX_BYTES = 2_500_000;
 
 type Props = { saved: CardData; onSave: (c: CardData) => Promise<void> };
 
-async function pickImage(kind: 'logo' | 'photo'): Promise<string | null> {
+async function pickImage(kind: 'logo' | 'photo' | 'qr'): Promise<string | null> {
   const res = await ImagePicker.launchImageLibraryAsync({
     mediaTypes: ['images'],
     base64: true,
@@ -50,23 +50,30 @@ function Input(props: { label: string; value: string; onChangeText: (t: string) 
   );
 }
 
-const PRESETS = ['#0F3532', '#0B2A4A', '#1F2A44', '#3B1F4B', '#4A1D1D', '#1B1B1B', '#FFFDF8', '#E8F1FF', '#3FA796', '#E9B44C', '#2F80ED', '#FFFFFF'];
+const PRESETS = [
+  '#0F3532', '#0B2A4A', '#1F2A44', '#3B1F4B', '#4A1D1D', '#1B1B1B',
+  '#000000', '#334155', '#7A8794', '#FFFFFF', '#FFFDF8', '#E8F1FF',
+  '#3FA796', '#2F80ED', '#7C3AED', '#E11D48', '#F97316', '#E9B44C',
+];
 
 function ColorField({ label, value, onChange, allowAuto }: { label: string; value: string; onChange: (v: string) => void; allowAuto?: boolean }) {
   const [text, setText] = useState(value);
-  useEffect(() => { setText(value); }, [value]);
-  const valid = (allowAuto && text.trim() === '') || normalizeHex(text) !== null;
+  const [focused, setFocused] = useState(false);
+  // Só sincroniza com o valor salvo quando o campo NÃO está em edição (senão apaga o que você digita).
+  useEffect(() => { if (!focused) setText(value); }, [value, focused]);
+  const empty = text.trim() === '';
+  const valid = (allowAuto && empty) || normalizeHex(text) !== null;
   return (
     <View style={{ marginBottom: 16 }}>
       <Text style={s.label}>{label}</Text>
       <View style={s.swatchRow}>
         {allowAuto && (
-          <Pressable onPress={() => onChange('')} style={[s.autoChip, value === '' && s.swatchOn]}>
+          <Pressable onPress={() => { onChange(''); setText(''); }} style={[s.autoChip, value === '' && s.swatchOn]}>
             <Text style={s.autoText}>Auto</Text>
           </Pressable>
         )}
         {PRESETS.map((p) => (
-          <Pressable key={p} onPress={() => onChange(p)} style={[s.swatch, { backgroundColor: p }, value.toUpperCase() === p && s.swatchOn]} />
+          <Pressable key={p} onPress={() => { onChange(p); setText(p); }} style={[s.swatch, { backgroundColor: p }, value.toUpperCase() === p && s.swatchOn]} />
         ))}
       </View>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, marginTop: 8 }}>
@@ -74,15 +81,27 @@ function ColorField({ label, value, onChange, allowAuto }: { label: string; valu
         <TextInput
           style={[s.input, { flex: 1 }, !valid && { borderColor: colors.danger }]}
           value={text}
-          autoCapitalize="characters"
+          autoCapitalize="none"
           autoCorrect={false}
-          maxLength={7}
-          onChangeText={(t) => { setText(t); if (allowAuto && t.trim() === '') { onChange(''); return; } const n = normalizeHex(t); if (n) onChange(n); }}
+          spellCheck={false}
+          maxLength={48}
+          onFocus={() => setFocused(true)}
+          onBlur={() => setFocused(false)}
+          onChangeText={(t) => {
+            setText(t);
+            if (allowAuto && t.trim() === '') { onChange(''); return; }
+            const n = normalizeHex(t);
+            if (n) onChange(n);
+          }}
           placeholder={allowAuto ? 'Automática' : '#RRGGBB'}
           placeholderTextColor={colors.muted}
         />
       </View>
-      {!valid && <Text style={s.err}>Use o formato #RRGGBB, por exemplo #0F3532</Text>}
+      {valid ? (
+        <Text style={s.colorHint}>Aceita #hex (3, 4, 6 ou 8 dígitos), rgb(), rgba(), hsl(), hsla() e nomes como red ou navy.</Text>
+      ) : (
+        <Text style={s.err}>Código inválido. Exemplos: #0F3532, #0F3, rgb(15, 53, 50), hsl(175 56% 14%), teal</Text>
+      )}
     </View>
   );
 }
@@ -116,10 +135,10 @@ export default function SettingsScreen({ saved, onSave }: Props) {
   const dirty = JSON.stringify(draft) !== JSON.stringify(saved);
   const invalid = !draft.name.trim();
 
-  const pick = async (kind: 'logo' | 'photo') => {
+  const pick = async (kind: 'logo' | 'photo' | 'qr') => {
     try {
       const uri = await pickImage(kind);
-      if (uri) set(kind === 'logo' ? 'logoUri' : 'photoUri', uri);
+      if (uri) set(kind === 'logo' ? 'logoUri' : kind === 'photo' ? 'photoUri' : 'qrUri', uri);
     } catch (e: any) {
       Alert.alert('Imagem inválida', e?.message ?? 'Tente outra imagem.');
     }
@@ -166,19 +185,46 @@ export default function SettingsScreen({ saved, onSave }: Props) {
           <Switch value={draft.showPhoto} onValueChange={(v) => set('showPhoto', v)} trackColor={{ true: colors.primary }} />
         </View>
 
+        <ImageRow title="QR Code (imagem JPG ou PNG)" source={draft.qrUri ? { uri: draft.qrUri } : null} hasCustom={!!draft.qrUri} pickLabel="Selecionar QR Code" removeLabel="Remover" onPick={() => pick('qr')} onRemove={() => set('qrUri', null)} />
+
+        <View style={s.switchRow}>
+          <View style={{ flex: 1, paddingRight: 12 }}>
+            <Text style={s.imgTitle}>Mostrar QR Code</Text>
+            <Text style={s.switchHint}>Aparece com borda, logo abaixo da foto. O app não gera QR Code: ele só mostra a imagem que você escolher.</Text>
+          </View>
+          <Switch value={draft.showQr} onValueChange={(v) => set('showQr', v)} trackColor={{ true: colors.primary }} />
+        </View>
+
         <Text style={s.sectionTitle}>Cores</Text>
         <ColorField label="Fundo da tela da carteirinha" value={draft.pageColor} onChange={(v) => set('pageColor', v)} />
         <ColorField label="Borda do cartão" value={draft.borderColor} onChange={(v) => set('borderColor', v)} />
         <ColorField label="Interior do cartão" value={draft.cardColor} onChange={(v) => set('cardColor', v)} />
 
         <Text style={s.sectionTitle}>Dados</Text>
+        <Input label="Texto abaixo do logo (ex.: Centro Universitário ...)" value={draft.institutionLine} onChangeText={(t) => set('institutionLine', t)} maxLength={60} />
+        <Input label="Título da carteirinha" value={draft.cardTitle} onChangeText={(t) => set('cardTitle', t)} maxLength={60} />
         <Input label="Nome completo do aluno" required value={draft.name} onChangeText={(t) => set('name', t)} />
         <Input label="Curso" value={draft.course} onChangeText={(t) => set('course', t)} />
         <Input label="Campus" value={draft.campus} onChangeText={(t) => set('campus', t)} />
-        <Input label="Matrícula (fictícia)" value={draft.registration} onChangeText={(t) => set('registration', t)} maxLength={20} />
+        <Text style={s.label}>Rótulo do número do aluno</Text>
+        <View style={s.segment}>
+          {(['Matrícula', 'RU'] as const).map((opt) => (
+            <Pressable key={opt} onPress={() => set('regLabel', opt)} style={[s.segBtn, draft.regLabel === opt && s.segBtnOn]}>
+              <Text style={[s.segText, draft.regLabel === opt && s.segTextOn]}>{opt}</Text>
+            </Pressable>
+          ))}
+        </View>
+        <Input label={`${draft.regLabel} (fictício)`} value={draft.registration} onChangeText={(t) => set('registration', t)} maxLength={20} />
         <Input label="Documento (fictício)" value={draft.document} onChangeText={(t) => set('document', t)} maxLength={20} />
         <Input label="Validade" value={draft.validity} onChangeText={(t) => set('validity', t)} maxLength={10} />
-        <Input label="Data de emissão" value={draft.issuedAt} onChangeText={(t) => set('issuedAt', t)} maxLength={10} />
+        <View style={s.switchRow}>
+          <View style={{ flex: 1, paddingRight: 12 }}>
+            <Text style={s.imgTitle}>Data e hora atuais do celular</Text>
+            <Text style={s.switchHint}>Ligado, a carteirinha mostra "Data:" com a data e a hora de agora, atualizando a cada segundo.</Text>
+          </View>
+          <Switch value={draft.autoDate} onValueChange={(v) => set('autoDate', v)} trackColor={{ true: colors.primary }} />
+        </View>
+        {!draft.autoDate && <Input label="Data (manual)" value={draft.issuedAt} onChangeText={(t) => set('issuedAt', t)} maxLength={30} />}
 
         <View style={s.switchRow}>
           <View style={{ flex: 1, paddingRight: 12 }}>
@@ -238,6 +284,12 @@ const s = StyleSheet.create({
   swatch: { width: 30, height: 30, borderRadius: 15, borderWidth: 1, borderColor: colors.line },
   autoChip: { height: 30, paddingHorizontal: 10, borderRadius: 15, borderWidth: 1, borderColor: colors.line, backgroundColor: '#fff', alignItems: 'center', justifyContent: 'center' },
   autoText: { fontSize: 11, fontWeight: '700', color: colors.ink },
+  colorHint: { color: colors.muted, fontSize: 11, marginTop: 4 },
+  segment: { flexDirection: 'row', gap: 8, marginBottom: 14 },
+  segBtn: { flex: 1, paddingVertical: 10, borderRadius: 10, borderWidth: 1, borderColor: colors.line, backgroundColor: '#fff', alignItems: 'center' },
+  segBtnOn: { backgroundColor: colors.primary, borderColor: colors.primary },
+  segText: { fontWeight: '700', color: colors.ink },
+  segTextOn: { color: '#fff' },
   swatchOn: { borderWidth: 3, borderColor: colors.primary },
   swatchBig: { width: 40, height: 40, borderRadius: 10, borderWidth: 1, borderColor: colors.line },
   switchRow: { flexDirection: 'row', alignItems: 'center', backgroundColor: '#fff', borderRadius: 12, borderWidth: 1, borderColor: colors.line, padding: 12, marginBottom: 14 },
