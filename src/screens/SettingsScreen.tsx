@@ -1,9 +1,12 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { Alert, Animated, Image, KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Alert, Animated, Image, ImageSourcePropType, KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Switch, Text, TextInput, useWindowDimensions, View } from 'react-native';
 import * as ImagePicker from 'expo-image-picker';
 import StudentCard from '../components/StudentCard';
 import { CardData, DEFAULT_CARD } from '../storage/cardStorage';
-import { colors } from '../theme';
+import { card as cardColors, colors } from '../theme';
+import { normalizeHex } from '../utils/color';
+
+const DEFAULT_LOGO = require('../../assets/logo-default.png');
 
 const MAX_BYTES = 2_500_000;
 
@@ -47,17 +50,54 @@ function Input(props: { label: string; value: string; onChangeText: (t: string) 
   );
 }
 
-function ImageRow({ title, uri, round, onPick, onRemove, pickLabel }: { title: string; uri: string | null; round?: boolean; onPick: () => void; onRemove: () => void; pickLabel: string }) {
+const PRESETS = ['#0F3532', '#0B2A4A', '#1F2A44', '#3B1F4B', '#4A1D1D', '#1B1B1B', '#FFFDF8', '#E8F1FF', '#3FA796', '#E9B44C', '#2F80ED', '#FFFFFF'];
+
+function ColorField({ label, value, onChange, allowAuto }: { label: string; value: string; onChange: (v: string) => void; allowAuto?: boolean }) {
+  const [text, setText] = useState(value);
+  useEffect(() => { setText(value); }, [value]);
+  const valid = (allowAuto && text.trim() === '') || normalizeHex(text) !== null;
+  return (
+    <View style={{ marginBottom: 16 }}>
+      <Text style={s.label}>{label}</Text>
+      <View style={s.swatchRow}>
+        {allowAuto && (
+          <Pressable onPress={() => onChange('')} style={[s.autoChip, value === '' && s.swatchOn]}>
+            <Text style={s.autoText}>Auto</Text>
+          </Pressable>
+        )}
+        {PRESETS.map((p) => (
+          <Pressable key={p} onPress={() => onChange(p)} style={[s.swatch, { backgroundColor: p }, value.toUpperCase() === p && s.swatchOn]} />
+        ))}
+      </View>
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, marginTop: 8 }}>
+        <View style={[s.swatchBig, { backgroundColor: normalizeHex(value) ?? '#9AA5A8' }]} />
+        <TextInput
+          style={[s.input, { flex: 1 }, !valid && { borderColor: colors.danger }]}
+          value={text}
+          autoCapitalize="characters"
+          autoCorrect={false}
+          maxLength={7}
+          onChangeText={(t) => { setText(t); if (allowAuto && t.trim() === '') { onChange(''); return; } const n = normalizeHex(t); if (n) onChange(n); }}
+          placeholder={allowAuto ? 'Automática' : '#RRGGBB'}
+          placeholderTextColor={colors.muted}
+        />
+      </View>
+      {!valid && <Text style={s.err}>Use o formato #RRGGBB, por exemplo #0F3532</Text>}
+    </View>
+  );
+}
+
+function ImageRow({ title, source, dark, hasCustom, onPick, onRemove, pickLabel, removeLabel }: { title: string; source: ImageSourcePropType | null; dark?: boolean; hasCustom: boolean; onPick: () => void; onRemove: () => void; pickLabel: string; removeLabel: string }) {
   return (
     <View style={s.imgRow}>
-      <View style={[s.thumb, round && { borderRadius: 8 }]}>
-        {uri ? <Image source={{ uri }} style={{ width: '100%', height: '100%' }} resizeMode="contain" /> : <Text style={{ color: colors.muted, fontSize: 11 }}>vazio</Text>}
+      <View style={[s.thumb, dark && { backgroundColor: cardColors.bg }]}>
+        {source ? <Image source={source} style={{ width: '100%', height: '100%' }} resizeMode="contain" /> : <Text style={{ color: colors.muted, fontSize: 11 }}>vazio</Text>}
       </View>
       <View style={{ flex: 1 }}>
         <Text style={s.imgTitle}>{title}</Text>
         <View style={{ flexDirection: 'row', gap: 8, marginTop: 6 }}>
           <Pressable style={s.btnSecondary} onPress={onPick}><Text style={s.btnSecondaryText}>{pickLabel}</Text></Pressable>
-          {uri && <Pressable style={s.btnGhost} onPress={onRemove}><Text style={s.btnGhostText}>Remover</Text></Pressable>}
+          {hasCustom && <Pressable style={s.btnGhost} onPress={onRemove}><Text style={s.btnGhostText}>{removeLabel}</Text></Pressable>}
         </View>
       </View>
     </View>
@@ -66,6 +106,7 @@ function ImageRow({ title, uri, round, onPick, onRemove, pickLabel }: { title: s
 
 export default function SettingsScreen({ saved, onSave }: Props) {
   const [draft, setDraft] = useState<CardData>(saved);
+  const { width: winW } = useWindowDimensions();
   const [toast, setToast] = useState(false);
   const opacity = useRef(new Animated.Value(0)).current;
 
@@ -73,7 +114,7 @@ export default function SettingsScreen({ saved, onSave }: Props) {
 
   const set = <K extends keyof CardData>(k: K, v: CardData[K]) => setDraft((d) => ({ ...d, [k]: v }));
   const dirty = JSON.stringify(draft) !== JSON.stringify(saved);
-  const invalid = !draft.name.trim() || !draft.institution.trim();
+  const invalid = !draft.name.trim();
 
   const pick = async (kind: 'logo' | 'photo') => {
     try {
@@ -85,7 +126,7 @@ export default function SettingsScreen({ saved, onSave }: Props) {
   };
 
   const save = async () => {
-    if (invalid) { Alert.alert('Campos obrigatórios', 'Preencha o nome do aluno e da instituição.'); return; }
+    if (invalid) { Alert.alert('Campo obrigatório', 'Preencha o nome do aluno.'); return; }
     try {
       await onSave(draft);
       setToast(true);
@@ -110,15 +151,19 @@ export default function SettingsScreen({ saved, onSave }: Props) {
       <ScrollView contentContainerStyle={s.container} keyboardShouldPersistTaps="handled">
         <Text style={s.h1}>Configurações</Text>
         <Text style={s.sectionTitle}>Pré-visualização</Text>
-        <StudentCard data={draft} />
+        <StudentCard data={draft} width={Math.min(winW - 40, 560)} />
         {dirty && <Text style={s.dirty}>Alterações ainda não salvas</Text>}
 
         <Text style={s.sectionTitle}>Imagens</Text>
-        <ImageRow title="Logotipo da instituição (PNG)" uri={draft.logoUri} pickLabel="Selecionar logotipo" onPick={() => pick('logo')} onRemove={() => set('logoUri', null)} />
-        <ImageRow title="Fotografia do aluno" uri={draft.photoUri} round pickLabel="Selecionar foto" onPick={() => pick('photo')} onRemove={() => set('photoUri', null)} />
+        <ImageRow title="Logotipo da faculdade (PNG)" dark source={draft.logoUri ? { uri: draft.logoUri } : DEFAULT_LOGO} hasCustom={!!draft.logoUri} pickLabel="Selecionar logotipo" removeLabel="Usar padrão" onPick={() => pick('logo')} onRemove={() => set('logoUri', null)} />
+        <ImageRow title="Fotografia do aluno" source={draft.photoUri ? { uri: draft.photoUri } : null} hasCustom={!!draft.photoUri} pickLabel="Selecionar foto" removeLabel="Remover" onPick={() => pick('photo')} onRemove={() => set('photoUri', null)} />
+
+        <Text style={s.sectionTitle}>Cores</Text>
+        <ColorField label="Fundo da tela da carteirinha" value={draft.pageColor} onChange={(v) => set('pageColor', v)} />
+        <ColorField label="Borda do cartão" value={draft.borderColor} onChange={(v) => set('borderColor', v)} />
+        <ColorField label="Interior do cartão" value={draft.cardColor} onChange={(v) => set('cardColor', v)} />
 
         <Text style={s.sectionTitle}>Dados</Text>
-        <Input label="Instituição" required value={draft.institution} onChangeText={(t) => set('institution', t)} />
         <Input label="Nome completo do aluno" required value={draft.name} onChangeText={(t) => set('name', t)} />
         <Input label="Curso" value={draft.course} onChangeText={(t) => set('course', t)} />
         <Input label="Campus" value={draft.campus} onChangeText={(t) => set('campus', t)} />
@@ -127,7 +172,28 @@ export default function SettingsScreen({ saved, onSave }: Props) {
         <Input label="Validade" value={draft.validity} onChangeText={(t) => set('validity', t)} maxLength={10} />
         <Input label="Data de emissão" value={draft.issuedAt} onChangeText={(t) => set('issuedAt', t)} maxLength={10} />
 
-        <Text style={s.note}>Use apenas dados fictícios. A carteirinha exibe sempre a faixa "Demonstrativo — sem validade oficial".</Text>
+        <View style={s.switchRow}>
+          <View style={{ flex: 1, paddingRight: 12 }}>
+            <Text style={s.imgTitle}>Mostrar faixa inferior</Text>
+            <Text style={s.switchHint}>Desligada, a faixa some e fica só um aviso pequeno no canto, que você também pode editar. Texto vazio volta ao padrão.</Text>
+          </View>
+          <Switch value={draft.showBanner} onValueChange={(v) => set('showBanner', v)} trackColor={{ true: colors.primary }} />
+        </View>
+
+        {draft.showBanner ? (
+          <>
+            <Input label="Texto da faixa" value={draft.bannerText} onChangeText={(t) => set('bannerText', t)} maxLength={120} />
+            <ColorField label="Cor da faixa" value={draft.bannerColor} onChange={(v) => set('bannerColor', v)} />
+            <ColorField label="Cor das letras da faixa" value={draft.bannerTextColor} onChange={(v) => set('bannerTextColor', v)} allowAuto />
+          </>
+        ) : (
+          <>
+            <Input label="Texto do aviso pequeno" value={draft.noticeText} onChangeText={(t) => set('noticeText', t)} maxLength={120} />
+            <ColorField label="Cor do aviso pequeno" value={draft.noticeColor} onChange={(v) => set('noticeColor', v)} allowAuto />
+          </>
+        )}
+
+        <Text style={s.note}>Use apenas dados fictícios.</Text>
 
         <Pressable style={[s.btnPrimary, !dirty && { opacity: 0.55 }]} onPress={save}>
           <Text style={s.btnPrimaryText}>Salvar alterações</Text>
@@ -160,6 +226,14 @@ const s = StyleSheet.create({
   btnSecondaryText: { color: '#fff', fontWeight: '700', fontSize: 12 },
   btnGhost: { paddingHorizontal: 10, paddingVertical: 8 },
   btnGhostText: { color: colors.danger, fontWeight: '600', fontSize: 12 },
+  swatchRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 2 },
+  swatch: { width: 30, height: 30, borderRadius: 15, borderWidth: 1, borderColor: colors.line },
+  autoChip: { height: 30, paddingHorizontal: 10, borderRadius: 15, borderWidth: 1, borderColor: colors.line, backgroundColor: '#fff', alignItems: 'center', justifyContent: 'center' },
+  autoText: { fontSize: 11, fontWeight: '700', color: colors.ink },
+  swatchOn: { borderWidth: 3, borderColor: colors.primary },
+  swatchBig: { width: 40, height: 40, borderRadius: 10, borderWidth: 1, borderColor: colors.line },
+  switchRow: { flexDirection: 'row', alignItems: 'center', backgroundColor: '#fff', borderRadius: 12, borderWidth: 1, borderColor: colors.line, padding: 12, marginBottom: 14 },
+  switchHint: { color: colors.muted, fontSize: 12, marginTop: 2 },
   note: { color: colors.muted, fontSize: 12, marginBottom: 16 },
   btnPrimary: { backgroundColor: colors.primaryDark, borderRadius: 12, paddingVertical: 15, alignItems: 'center' },
   btnPrimaryText: { color: '#fff', fontWeight: '800', fontSize: 16 },

@@ -10,3 +10,12 @@ export const colors = {
   danger: '#B42318',
   ok: '#117A4D',
 };
+
+export const card = {
+  bg: '#0F3532',
+  border: '#3FA796',
+  screenBg: '#0A1F1E',
+  gold: '#E9B44C',
+  text: '#D5E6E3',
+  photoBg: '#16423E',
+};

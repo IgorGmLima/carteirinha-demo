@@ -1,85 +1,76 @@
 import React from 'react';
-import { Image, StyleSheet, Text, View } from 'react-native';
+import { Image, Text, View } from 'react-native';
 import { CardData } from '../storage/cardStorage';
-import { colors } from '../theme';
+import { card as c } from '../theme';
+import { isLight, normalizeHex } from '../utils/color';
 
+export const CARD_RATIO = 2.2; // largura / altura
+const DEFAULT_LOGO = require('../../assets/logo-default.png');
+const LOGO_RATIO = 1132 / 179;
+
+const DEFAULT_BANNER = 'DEMONSTRATIVO — SEM VALIDADE OFICIAL';
+const DEFAULT_NOTICE = 'Documento fictício · projeto acadêmico';
 const dash = (v: string) => (v && v.trim() ? v : '—');
 
-function Field({ label, value, flex }: { label: string; value: string; flex?: number }) {
+// Desenhada para 640 de largura; tudo escala com `width`.
+export default function StudentCard({ data, width }: { data: CardData; width: number }) {
+  const k = width / 640;
+  const rows: [string, string][] = [
+    ['Aluno', data.name],
+    ['Curso', data.course],
+    ['Campus', data.campus],
+    ['Matrícula', data.registration],
+    ['Documento', data.document],
+    ['Validade', data.validity],
+    ['Emissão', data.issuedAt],
+  ];
+  const logoH = 40 * k;
+  const bg = normalizeHex(data.cardColor) ?? c.bg;
+  const border = normalizeHex(data.borderColor) ?? c.border;
+  const light = isLight(bg);
+  const strong = light ? '#10201F' : '#FFFFFF';
+  const soft = light ? '#3A4A48' : c.text;
+  const bannerBg = normalizeHex(data.bannerColor) ?? c.gold;
+  const bannerInk = normalizeHex(data.bannerTextColor) ?? (isLight(bannerBg) ? '#1b2a28' : '#FFFFFF');
+  const noticeInk = normalizeHex(data.noticeColor) ?? (light ? 'rgba(16,32,31,0.55)' : 'rgba(213,230,227,0.6)');
+  const photoBg = light ? 'rgba(0,0,0,0.07)' : 'rgba(255,255,255,0.09)';
+
   return (
-    <View style={{ flex, marginBottom: 8 }}>
-      <Text style={s.label}>{label}</Text>
-      <Text style={s.value} numberOfLines={2}>{dash(value)}</Text>
+    <View style={{ width, height: width / CARD_RATIO, borderRadius: 20 * k, borderWidth: Math.max(1, 2 * k), borderColor: border, backgroundColor: bg, overflow: 'hidden' }}>
+      <View style={{ paddingHorizontal: 24 * k, paddingTop: 18 * k }}>
+        <Image
+          source={data.logoUri ? { uri: data.logoUri } : DEFAULT_LOGO}
+          style={{ height: logoH, width: logoH * LOGO_RATIO, maxWidth: 300 * k }}
+          resizeMode="contain"
+        />
+        <Text style={{ color: strong, fontSize: 15 * k, fontWeight: '700', marginTop: 8 * k }}>Carteira de Identidade Estudantil</Text>
+        <View style={{ marginTop: 6 * k, maxWidth: 440 * k }}>
+          {rows.map(([label, value]) => (
+            <Text key={label} numberOfLines={1} style={{ color: soft, fontSize: 12.5 * k, lineHeight: 20 * k }}>
+              <Text style={{ color: strong, fontWeight: '700' }}>{label}: </Text>
+              {dash(value)}
+            </Text>
+          ))}
+        </View>
+      </View>
+
+      <View style={{ position: 'absolute', right: 24 * k, top: 66 * k, width: 92 * k, height: 118 * k, borderRadius: 12 * k, borderWidth: Math.max(1, 2 * k), borderColor: border, backgroundColor: photoBg, overflow: 'hidden', alignItems: 'center', justifyContent: 'center' }}>
+        {data.photoUri ? (
+          <Image source={{ uri: data.photoUri }} style={{ width: '100%', height: '100%' }} resizeMode="cover" />
+        ) : (
+          <Text style={{ color: border, fontSize: 11 * k, fontWeight: '700' }}>FOTO</Text>
+        )}
+      </View>
+
+      {data.showBanner ? (
+        <View style={{ position: 'absolute', left: 0, right: 0, bottom: 0, height: 24 * k, backgroundColor: bannerBg, alignItems: 'center', justifyContent: 'center' }}>
+          <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.5} style={{ fontSize: 10.5 * k, fontWeight: '800', color: bannerInk, letterSpacing: 1 * k, paddingHorizontal: 12 * k }}>{data.bannerText.trim() ? data.bannerText.toUpperCase() : DEFAULT_BANNER}</Text>
+        </View>
+      ) : (
+        <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.6} style={{ position: 'absolute', left: 24 * k, right: 16 * k, bottom: 8 * k, textAlign: 'right', fontSize: 8.5 * k, color: noticeInk }}>
+          {data.noticeText.trim() ? data.noticeText : DEFAULT_NOTICE}
+        </Text>
+      )}
     </View>
   );
 }
-
-// Proporção ~ cartão ID-1 (85,6 x 54 mm) em modo paisagem.
-export default function StudentCard({ data }: { data: CardData }) {
-  return (
-    <View style={s.card}>
-      <View style={s.header}>
-        <View style={s.logoBox}>
-          {data.logoUri ? (
-            <Image source={{ uri: data.logoUri }} style={s.logo} resizeMode="contain" />
-          ) : (
-            <Text style={s.logoPlaceholder}>LOGO</Text>
-          )}
-        </View>
-        <View style={{ flex: 1 }}>
-          <Text style={s.inst} numberOfLines={2}>{dash(data.institution)}</Text>
-          <Text style={s.title}>CARTEIRA ESTUDANTIL</Text>
-        </View>
-      </View>
-
-      <View style={s.body}>
-        <View style={s.photoBox}>
-          {data.photoUri ? (
-            <Image source={{ uri: data.photoUri }} style={s.photo} resizeMode="cover" />
-          ) : (
-            <Text style={s.photoPlaceholder}>FOTO</Text>
-          )}
-        </View>
-        <View style={{ flex: 1 }}>
-          <Field label="ALUNO" value={data.name} />
-          <Field label="CURSO" value={data.course} />
-          <Field label="CAMPUS" value={data.campus} />
-          <View style={{ flexDirection: 'row' }}>
-            <Field flex={1} label="MATRÍCULA" value={data.registration} />
-            <Field flex={1} label="DOCUMENTO" value={data.document} />
-          </View>
-          <View style={{ flexDirection: 'row' }}>
-            <Field flex={1} label="VALIDADE" value={data.validity} />
-            <Field flex={1} label="EMISSÃO" value={data.issuedAt} />
-          </View>
-        </View>
-      </View>
-
-      <View style={s.banner}>
-        <Text style={s.bannerText}>DEMONSTRATIVO — SEM VALIDADE OFICIAL</Text>
-      </View>
-    </View>
-  );
-}
-
-const s = StyleSheet.create({
-  card: {
-    width: '100%', aspectRatio: 1.45, backgroundColor: colors.card, borderRadius: 18,
-    borderWidth: 1, borderColor: colors.line, overflow: 'hidden',
-    shadowColor: '#000', shadowOpacity: 0.12, shadowRadius: 12, shadowOffset: { width: 0, height: 6 }, elevation: 5,
-  },
-  header: { flexDirection: 'row', alignItems: 'center', backgroundColor: colors.primary, paddingHorizontal: 12, paddingVertical: 8, gap: 10 },
-  logoBox: { width: 52, height: 40, alignItems: 'center', justifyContent: 'center' },
-  logo: { width: '100%', height: '100%' },
-  logoPlaceholder: { color: 'rgba(255,255,255,0.6)', fontSize: 11, fontWeight: '700', letterSpacing: 1 },
-  inst: { color: '#fff', fontSize: 14, fontWeight: '800' },
-  title: { color: colors.accent, fontSize: 9, fontWeight: '700', letterSpacing: 1.5, marginTop: 1 },
-  body: { flex: 1, flexDirection: 'row', padding: 12, gap: 12 },
-  photoBox: { width: 72, height: 92, borderRadius: 8, backgroundColor: '#E8E3D5', borderWidth: 1, borderColor: colors.line, alignItems: 'center', justifyContent: 'center', overflow: 'hidden' },
-  photo: { width: '100%', height: '100%' },
-  photoPlaceholder: { color: colors.muted, fontSize: 11, fontWeight: '700' },
-  label: { fontSize: 8, fontWeight: '700', color: colors.muted, letterSpacing: 0.8 },
-  value: { fontSize: 12, fontWeight: '600', color: colors.ink },
-  banner: { backgroundColor: colors.accent, paddingVertical: 4, alignItems: 'center' },
-  bannerText: { fontSize: 9, fontWeight: '800', color: colors.ink, letterSpacing: 1 },
-});

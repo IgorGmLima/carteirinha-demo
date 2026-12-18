@@ -1,7 +1,6 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 
 export type CardData = {
-  institution: string;
   name: string;
   course: string;
   campus: string;
@@ -10,11 +9,19 @@ export type CardData = {
   validity: string;
   issuedAt: string;
   photoUri: string | null; // data URI
-  logoUri: string | null; // data URI (PNG)
+  logoUri: string | null; // data URI (PNG); null = logotipo padrão
+  showBanner: boolean; // faixa inferior
+  bannerText: string; // texto da faixa (editável)
+  bannerColor: string; // cor da faixa
+  bannerTextColor: string; // cor das letras da faixa; '' = automática
+  noticeText: string; // aviso pequeno (faixa desligada)
+  noticeColor: string; // cor do aviso; '' = automática
+  pageColor: string; // fundo da tela da carteirinha
+  borderColor: string; // borda do cartão
+  cardColor: string; // interior do cartão
 };
 
 export const DEFAULT_CARD: CardData = {
-  institution: 'Instituto Exemplo',
   name: 'Maria Exemplo da Silva',
   course: 'Bacharelado em Sistemas (fictício)',
   campus: 'Campus Demonstração',
@@ -24,6 +31,15 @@ export const DEFAULT_CARD: CardData = {
   issuedAt: new Date().toLocaleDateString('pt-BR'),
   photoUri: null,
   logoUri: null,
+  showBanner: true,
+  bannerText: 'DEMONSTRATIVO — SEM VALIDADE OFICIAL',
+  bannerColor: '#E9B44C',
+  bannerTextColor: '',
+  noticeText: 'Documento fictício · projeto acadêmico',
+  noticeColor: '',
+  pageColor: '#0A1F1E',
+  borderColor: '#3FA796',
+  cardColor: '#0F3532',
 };
 
 const KEY = '@carteirinha-demo/card/v1';
@@ -32,7 +48,8 @@ export async function loadCard(): Promise<CardData> {
   try {
     const raw = await AsyncStorage.getItem(KEY);
     if (!raw) return DEFAULT_CARD;
-    return { ...DEFAULT_CARD, ...JSON.parse(raw) };
+    const { institution, ...rest } = JSON.parse(raw);
+    return { ...DEFAULT_CARD, ...rest };
   } catch {
     return DEFAULT_CARD;
   }
