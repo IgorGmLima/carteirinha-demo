@@ -54,6 +54,7 @@ export default function StudentCard({ data, width }: { data: CardData; width: nu
         </View>
       </View>
 
+      {data.showPhoto && (
       <View style={{ position: 'absolute', right: 24 * k, top: 66 * k, width: 92 * k, height: 118 * k, borderRadius: 12 * k, borderWidth: Math.max(1, 2 * k), borderColor: border, backgroundColor: photoBg, overflow: 'hidden', alignItems: 'center', justifyContent: 'center' }}>
         {data.photoUri ? (
           <Image source={{ uri: data.photoUri }} style={{ width: '100%', height: '100%' }} resizeMode="cover" />
@@ -61,6 +62,7 @@ export default function StudentCard({ data, width }: { data: CardData; width: nu
           <Text style={{ color: border, fontSize: 11 * k, fontWeight: '700' }}>FOTO</Text>
         )}
       </View>
+      )}
 
       {data.showBanner ? (
         <View style={{ position: 'absolute', left: 0, right: 0, bottom: 0, height: 24 * k, backgroundColor: bannerBg, alignItems: 'center', justifyContent: 'center' }}>

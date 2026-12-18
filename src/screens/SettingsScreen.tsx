@@ -158,6 +158,14 @@ export default function SettingsScreen({ saved, onSave }: Props) {
         <ImageRow title="Logotipo da faculdade (PNG)" dark source={draft.logoUri ? { uri: draft.logoUri } : DEFAULT_LOGO} hasCustom={!!draft.logoUri} pickLabel="Selecionar logotipo" removeLabel="Usar padrão" onPick={() => pick('logo')} onRemove={() => set('logoUri', null)} />
         <ImageRow title="Fotografia do aluno" source={draft.photoUri ? { uri: draft.photoUri } : null} hasCustom={!!draft.photoUri} pickLabel="Selecionar foto" removeLabel="Remover" onPick={() => pick('photo')} onRemove={() => set('photoUri', null)} />
 
+        <View style={s.switchRow}>
+          <View style={{ flex: 1, paddingRight: 12 }}>
+            <Text style={s.imgTitle}>Mostrar foto do aluno</Text>
+            <Text style={s.switchHint}>Desligada, o quadro da foto some do cartão. A foto escolhida continua guardada.</Text>
+          </View>
+          <Switch value={draft.showPhoto} onValueChange={(v) => set('showPhoto', v)} trackColor={{ true: colors.primary }} />
+        </View>
+
         <Text style={s.sectionTitle}>Cores</Text>
         <ColorField label="Fundo da tela da carteirinha" value={draft.pageColor} onChange={(v) => set('pageColor', v)} />
         <ColorField label="Borda do cartão" value={draft.borderColor} onChange={(v) => set('borderColor', v)} />

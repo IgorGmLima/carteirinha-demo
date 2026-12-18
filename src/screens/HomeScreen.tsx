@@ -17,6 +17,7 @@ export default function HomeScreen({ data, onOpen }: { data: CardData; onOpen: (
         <Text style={s.btnText}>Abrir carteira estudantil</Text>
       </Pressable>
       <Text style={s.hint}>Para mudar dados, imagens e cores, use a aba Configurações.</Text>
+      <Text style={s.version}>Versão 1.4 · tela cheia</Text>
     </ScrollView>
   );
 }
@@ -27,5 +28,6 @@ const s = StyleSheet.create({
   sub: { fontSize: 13, color: colors.muted, marginBottom: 20 },
   btn: { marginTop: 22, backgroundColor: colors.primaryDark, borderRadius: 12, paddingVertical: 15, alignItems: 'center' },
   btnText: { color: '#fff', fontWeight: '800', fontSize: 16 },
+  version: { marginTop: 28, textAlign: 'center', color: colors.muted, fontSize: 11, opacity: 0.8 },
   hint: { marginTop: 18, textAlign: 'center', color: colors.muted, fontSize: 13 },
 });

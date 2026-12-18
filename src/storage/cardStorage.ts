@@ -10,6 +10,7 @@ export type CardData = {
   issuedAt: string;
   photoUri: string | null; // data URI
   logoUri: string | null; // data URI (PNG); null = logotipo padrão
+  showPhoto: boolean; // mostrar a foto do aluno
   showBanner: boolean; // faixa inferior
   bannerText: string; // texto da faixa (editável)
   bannerColor: string; // cor da faixa
@@ -31,6 +32,7 @@ export const DEFAULT_CARD: CardData = {
   issuedAt: new Date().toLocaleDateString('pt-BR'),
   photoUri: null,
   logoUri: null,
+  showPhoto: true,
   showBanner: true,
   bannerText: 'DEMONSTRATIVO — SEM VALIDADE OFICIAL',
   bannerColor: '#E9B44C',
